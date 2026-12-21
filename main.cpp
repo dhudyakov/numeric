@@ -28,6 +28,27 @@ bool verify(const T (&test_cases)[N])
     return all_passed;
 }
 
+
+[[gnu::noinline, gnu::used]] size_t mca_u64(uint64_t value, char* out) 
+{
+    return itoa_fast(value, out);
+}
+
+[[gnu::noinline, gnu::used]] size_t mca_i64(int64_t value, char* out) 
+{
+    return itoa_fast(value, out);
+}
+
+[[gnu::noinline, gnu::used]]size_t mca_u32(uint32_t value, char* out) 
+{
+    return itoa_fast(value, out);
+}
+
+[[gnu::noinline, gnu::used]] size_t mca_i32(int32_t value, char* out) 
+{
+    return itoa_fast(value, out);
+}
+
 int main()
 {
     bool all_passed = true;

@@ -5,7 +5,7 @@
 #include <iomanip>
 #include <stdint.h>
 
-inline __m256i convert8(uint64_t value,__mmask32 mask)
+inline __m128i convert8(uint64_t value)
 {
     constexpr uint64_t twoto52 = 1ULL << 52;
 
@@ -17,16 +17,19 @@ inline __m256i convert8(uint64_t value,__mmask32 mask)
     const auto asciiZero = _mm512_set1_epi64('0');
 
     auto digits = _mm512_madd52hi_epu64(asciiZero, zmmTen, _mm512_madd52lo_epu64(ifma_const, _mm512_set1_epi64(value), ifma_const));
-    return _mm256_maskz_expand_epi8(mask, _mm256_castsi128_si256(_mm512_cvtepi64_epi8(digits)));
+    return _mm512_cvtepi64_epi8(digits);
 }
 
 inline __m256i generate_digits(uint64_t value)
 {
-    auto high = convert8((value / 10000000000000000ULL) * 10000, 0x0F);
-    auto mid = convert8((value / 100000000ULL) % 100000000ULL, 0xFF0);
-    auto low = convert8(value % 100000000ULL, 0xFF000);
+    auto high = convert8((value / 10000000000000000ULL) * 10000);
+    auto mid = convert8((value / 100000000ULL) % 100000000ULL);
+    auto low = convert8(value % 100000000ULL);
 
-    return  _mm256_or_si256(_mm256_or_si256(high, mid), low);
+    auto mid_low = _mm_unpacklo_epi64(mid, low);
+    auto lo_128 = _mm_alignr_epi8(mid_low, _mm_slli_si128(high, 12), 12);
+    auto hi_128 = _mm_srli_si128(mid_low, 12);
+    return _mm256_set_m128i(hi_128, lo_128);
 }
 
 inline size_t itoa_fast(uint64_t n, char *out)
@@ -61,12 +64,12 @@ inline size_t itoa_fast(int64_t n, char *out)
     return 20 - leading_zeros + is_negative;
 }
 
+
 inline __m256i generate_digits(uint32_t value)
 {
-    auto mid = convert8(value / 100000000U, 0xFF);
-    auto low = convert8(value % 100000000U, 0xFF00);
-
-    return  _mm256_or_si256(mid, low);
+    auto mid = convert8(value / 100000000U);
+    auto low = convert8(value % 100000000U);
+    return _mm256_zextsi128_si256(_mm_unpacklo_epi64(mid, low));
 }
 
 
